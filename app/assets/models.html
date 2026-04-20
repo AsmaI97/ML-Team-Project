@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StressGuard — Models Monitor</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+
+<style>
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  :root{
+    --bg:#050b14;
+    --panel:#070f1e;
+    --panel2:#071225;
+    --border:#0e2040;
+    --text:#c8d8e8;
+    --muted:#4a7090;
+
+    --cyan:#00e5ff;
+    --green:#69ff47;
+    --red:#ff4f4f;
+    --purple:#bf80ff;
+    --amber:#ff9800;
+
+    --glowC: rgba(0,229,255,0.18);
+    --glowG: rgba(105,255,71,0.16);
+    --glowR: rgba(255,79,79,0.14);
+    --glowP: rgba(191,128,255,0.14);
+  }
+
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    overflow-x:hidden;
+  }
+
+  /* scanlines */
+  body::before{
+    content:'';
+    position:fixed;
+    inset:0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 229, 255, 0.015) 2px,
+      rgba(0, 229, 255, 0.015) 4px
+    );
+    pointer-events:none;
+    z-index: 9999;
+  }
+
+  .divider{
+    border:none;
+    height:1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 60px 0;
+  }
+
+  /* HERO */
+  .hero{
+    min-height: 92vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    overflow:hidden;
+  }
+
+  .hero::before{
+    content:'';
+    position:absolute;
+    width: 720px; height: 720px;
+    background: radial-gradient(circle, rgba(0,229,255,0.08) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    animation: breathe 4s ease-in-out infinite;
+  }
+
+  @keyframes breathe{
+    0%,100%{ transform: translate(-50%,-50%) scale(1); opacity: 0.5; }
+    50%{ transform: translate(-50%,-50%) scale(1.25); opacity: 1; }
+  }
+
+  .hero-icon{
+    font-size: 5rem;
+    margin-bottom: 14px;
+    filter: drop-shadow(0 0 30px rgba(0,229,255,0.5));
+    animation: float 3s ease-in-out infinite;
+    z-index:2;
+  }
+  @keyframes float{
+    0%,100%{ transform: translateY(0); }
+    50%{ transform: translateY(-10px); }
+  }
+
+  .hero-title{
+    font-family:'Orbitron', monospace;
+    font-size: 3.1rem;
+    font-weight: 900;
+    color: var(--cyan);
+    letter-spacing: 10px;
+    text-shadow: 0 0 40px rgba(0,229,255,0.6), 0 0 80px rgba(0,229,255,0.25);
+    z-index:2;
+    text-align:center;
+  }
+
+  .hero-tag{
+    font-family:'Share Tech Mono', monospace;
+    font-size: 0.95rem;
+    color: var(--muted);
+    letter-spacing: 4px;
+    margin-top: 10px;
+    text-transform: uppercase;
+    z-index:2;
+    text-align:center;
+  }
+
+  .pulse-line{
+    width: 320px;
+    height: 42px;
+    margin-top: 22px;
+    z-index:2;
+  }
+  .pulse-line svg{ width:100%; height:100%; }
+  .pulse-path{
+    stroke: var(--cyan);
+    stroke-width: 2;
+    fill:none;
+    filter: drop-shadow(0 0 6px rgba(0,229,255,0.8));
+    stroke-dasharray: 600;
+    stroke-dashoffset: 600;
+    animation: drawPulse 2s ease-in-out infinite;
+  }
+  @keyframes drawPulse{
+    0%{ stroke-dashoffset: 600; }
+    100%{ stroke-dashoffset: 0; }
+  }
+
+  .hero-quote{
+    font-size: 1.05rem;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--green);
+    margin-top: 24px;
+    opacity: 0.9;
+    text-shadow: 0 0 18px rgba(105,255,71,0.25);
+    z-index:2;
+    text-align:center;
+    max-width: 880px;
+    padding: 0 18px;
+    line-height: 1.6;
+  }
+
+  .scroll-hint{
+    position:absolute;
+    bottom: 28px;
+    font-family:'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 3px;
+    animation: fadeInOut 2s ease-in-out infinite;
+    z-index: 3;
+  }
+  @keyframes fadeInOut{
+    0%,100%{ opacity:0.25; }
+    50%{ opacity:1; }
+  }
+
+  /* SECTION */
+  .section{
+    padding: 70px 60px;
+    max-width: 1250px;
+    margin: 0 auto;
+  }
+
+  .section-label{
+    font-family:'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--cyan);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    opacity: 0.7;
+  }
+
+  .section-title{
+    font-family:'Orbitron', monospace;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 3px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* TABS */
+  .tabs{
+    display:flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 14px 0 18px;
+  }
+  .tab-btn{
+    cursor:pointer;
+    user-select:none;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 10px 14px;
+    font-family:'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    transition: all .2s ease;
+  }
+  .tab-btn:hover{
+    border-color: rgba(0,229,255,0.55);
+    box-shadow: 0 0 18px rgba(0,229,255,0.12);
+    color: var(--text);
+  }
+  .tab-btn.active{
+    border-color: rgba(0,229,255,0.75);
+    box-shadow: 0 0 22px rgba(0,229,255,0.18);
+    color: var(--cyan);
+  }
+  .tab-panel{ display:none; }
+  .tab-panel.active{ display:block; }
+
+  /* LAYOUT */
+  .grid{
+    display:grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 22px;
+    align-items:start;
+  }
+
+  .panel{
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px;
+    box-shadow: 0 0 30px rgba(0,0,0,0.45);
+    position:relative;
+    overflow:hidden;
+  }
+
+  .panel::after{
+    content:'';
+    position:absolute;
+    width: 240px; height: 240px;
+    right:-110px; top:-110px;
+    background: radial-gradient(circle, rgba(0,229,255,0.10) 0%, transparent 70%);
+    pointer-events:none;
+  }
+
+  .panel-title{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .panel-title h3{
+    font-family:'Orbitron', monospace;
+    font-size: 1rem;
+    letter-spacing: 2px;
+    color: var(--text);
+  }
+
+  .badge{
+    font-family:'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 2px;
+    padding: 8px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: rgba(0,0,0,0.18);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* SELECTOR */
+  .selector{
+    display:flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 10px 0 12px;
+  }
+
+  .chip{
+    cursor:pointer;
+    user-select:none;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 10px 12px;
+    font-family:'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 1.5px;
+    transition: all .18s ease;
+  }
+
+  .chip:hover{
+    border-color: rgba(0,229,255,0.55);
+    box-shadow: 0 0 18px rgba(0,229,255,0.12);
+  }
+
+  .chip.active{
+    border-color: rgba(0,229,255,0.75);
+    box-shadow: 0 0 22px rgba(0,229,255,0.18);
+    color: var(--cyan);
+  }
+
+  /* KPI GRID */
+  .kpi-grid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-top: 12px;
+  }
+
+  .kpi{
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 14px;
+    transition: all 0.2s ease;
+  }
+
+  .kpi:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 0 26px rgba(0,229,255,0.12);
+    border-color: rgba(0,229,255,0.45);
+  }
+
+  .kpi-label{
+    font-family:'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .kpi-value{
+    font-family:'Orbitron', monospace;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--cyan);
+    text-shadow: 0 0 16px rgba(0,229,255,0.25);
+    line-height:1;
+  }
+
+  .kpi-sub{
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.45;
+  }
+
+  /* BARS */
+  .bars{ margin-top: 16px; display:flex; flex-direction:column; gap: 14px; }
+  .barrow{ display:flex; align-items:center; justify-content:space-between; gap: 12px; }
+  .barname{
+    font-family:'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    min-width: 120px;
+  }
+  .barwrap{
+    flex:1;
+    height: 12px;
+    background: #0a1a34;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow:hidden;
+  }
+  .barfill{
+    height:100%;
+    width: 0%;
+    background: linear-gradient(90deg, rgba(0,229,255,0.95), rgba(191,128,255,0.95));
+    box-shadow: 0 0 18px rgba(0,229,255,0.18);
+    border-radius: 999px;
+    transition: width 0.55s ease;
+  }
+  .barval{
+    font-family:'Orbitron', monospace;
+    font-size: 0.88rem;
+    color: var(--cyan);
+    min-width: 80px;
+    text-align:right;
+  }
+
+  /* GAP GAUGE */
+  .gauge{
+    margin-top: 18px;
+    padding: 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(0,0,0,0.14);
+  }
+  .gauge-top{
+    display:flex; align-items:center; justify-content:space-between; gap: 10px;
+    margin-bottom: 10px;
+  }
+  .gauge-top .ttl{
+    font-family:'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .gauge-top .status{
+    font-family:'Orbitron', monospace;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+  }
+  .gwrap{
+    height: 14px;
+    border-radius: 999px;
+    overflow:hidden;
+    background: #0a1a34;
+    border: 1px solid var(--border);
+  }
+  .gfill{
+    height:100%;
+    width: 0%;
+    border-radius: 999px;
+    transition: width .6s ease;
+    background: linear-gradient(90deg, rgba(105,255,71,0.85), rgba(255,152,0,0.85), rgba(255,79,79,0.85));
+    box-shadow: 0 0 22px rgba(255,79,79,0.10);
+  }
+  .gdesc{
+    margin-top: 10px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* CONFUSION MATRIX (CANVAS) */
+  .cm{
+    margin-top: 18px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    overflow:hidden;
+  }
+  .cm-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .cm-head .title{
+    font-family:'Orbitron', monospace;
+    font-size: 0.95rem;
+    letter-spacing: 1.5px;
+  }
+  .cm-head .sub{
+    font-family:'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .cm-canvas{
+    width:100%;
+    height: 320px;
+    border-radius: 10px;
+    border: 1px solid rgba(0,229,255,0.18);
+    background: radial-gradient(circle at 20% 20%, rgba(0,229,255,0.06), transparent 45%),
+                radial-gradient(circle at 80% 30%, rgba(191,128,255,0.05), transparent 50%),
+                rgba(0,0,0,0.18);
+  }
+  .cm-legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap: 8px;
+    margin-top: 12px;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .cm-legend .labels{
+    font-family:'Share Tech Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+  }
+  .tip{ font-size: 0.78rem; color: var(--text); opacity: 0.85; }
+
+  /* LEADERBOARD */
+  .mini-table{
+    width:100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    overflow:hidden;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(0,0,0,0.12);
+  }
+  .mini-table th, .mini-table td{
+    padding: 10px;
+    border-bottom: 1px solid rgba(14,32,64,0.85);
+    font-size: 0.82rem;
+    text-align:left;
+  }
+  .mini-table th{
+    font-family:'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: rgba(0,0,0,0.18);
+  }
+  .mini-table tr:last-child td{ border-bottom:none; }
+  .modelname{
+    font-family:'Share Tech Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  .rowBest{
+    box-shadow: 0 0 25px rgba(0,229,255,0.10);
+    border-left: 3px solid var(--cyan);
+  }
+
+  /* LISTS (notes / params) */
+  .list{
+    margin-top: 12px;
+    display:grid;
+    gap: 10px;
+  }
+  .listitem{
+    background: rgba(0,0,0,0.16);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    color: var(--muted);
+    line-height: 1.65;
+    font-size: 0.92rem;
+  }
+  .listitem b{ color: var(--text); font-family:'Share Tech Mono', monospace; letter-spacing:1px; }
+
+  .footer{
+    text-align:center;
+    padding: 40px;
+    border-top: 1px solid var(--border);
+    margin-top: 60px;
+  }
+  .footer-text{
+    font-family:'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 3px;
+  }
+
+  @media (max-width: 1050px){
+    .grid{ grid-template-columns: 1fr; }
+    .kpi-grid{ grid-template-columns: repeat(2, 1fr); }
+    .section{ padding: 60px 18px; }
+    .hero-title{ font-size: 2.4rem; letter-spacing: 8px; }
+  }
+</style>
+</head>
+
+<body>
+
+<section class="hero">
+  <div class="hero-icon">🧠</div>
+  <h1 class="hero-title">MODEL MONITOR</h1>
+  <p class="hero-tag">Validation vs Test · Gap Diagnostics · Error Heatmap</p>
+
+  <div class="pulse-line">
+    <svg viewBox="0 0 300 40">
+      <path class="pulse-path" d="M0,20 L60,20 L70,5 L80,35 L90,10 L100,30 L110,20 L180,20 L190,5 L200,35 L210,10 L220,30 L230,20 L300,20"/>
+    </svg>
+  </div>
+
+  <p class="hero-quote">
+    “We didn’t ship a predictor — we shipped the truth.”<br/>
+    A transparent look at what we tried, what worked in CV, and why it failed to generalize.
+  </p>
+  <p class="scroll-hint">▼ SCROLL TO EXPLORE ▼</p>
+</section>
+
+<hr class="divider">
+
+<section class="section">
+  <div class="section-label">// 01</div>
+  <h2 class="section-title">DASHBOARD</h2>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="overview">OVERVIEW</button>
+    <button class="tab-btn" data-tab="results">RESULTS</button>
+    <button class="tab-btn" data-tab="errors">ERROR ANALYSIS</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="tab-panel active" id="tab-overview">
+    <div class="grid">
+      <div class="panel">
+        <div class="panel-title">
+          <h3>Interactive Model View</h3>
+          <span class="badge" id="tuningBadge">TUNING: —</span>
+        </div>
+
+        <div class="selector" id="modelSelector"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">CV Macro-F1</div>
+            <div class="kpi-value" id="cvF1">—</div>
+            <div class="kpi-sub">Best cross-validation score</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Test Macro-F1</div>
+            <div class="kpi-value" id="testF1">—</div>
+            <div class="kpi-sub">Held-out test evaluation</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Test Accuracy</div>
+            <div class="kpi-value" id="testAcc">—</div>
+            <div class="kpi-sub">Can hide imbalance failure</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Overfit Gap</div>
+            <div class="kpi-value" id="gapVal">—</div>
+            <div class="kpi-sub">CV − Test (Macro-F1)</div>
+          </div>
+        </div>
+
+        <div class="bars">
+          <div class="barrow">
+            <div class="barname">Macro-F1 (Test)</div>
+            <div class="barwrap"><div class="barfill" id="barF1"></div></div>
+            <div class="barval" id="barF1Val">—</div>
+          </div>
+          <div class="barrow">
+            <div class="barname">Accuracy (Test)</div>
+            <div class="barwrap"><div class="barfill" id="barAcc"></div></div>
+            <div class="barval" id="barAccVal">—</div>
+          </div>
+          <div class="barrow">
+            <div class="barname">Weighted-F1 (Test)</div>
+            <div class="barwrap"><div class="barfill" id="barWF1"></div></div>
+            <div class="barval" id="barWF1Val">—</div>
+          </div>
+        </div>
+
+        <div class="gauge">
+          <div class="gauge-top">
+            <div class="ttl">Generalization Risk</div>
+            <div class="status" id="gapStatus">—</div>
+          </div>
+          <div class="gwrap"><div class="gfill" id="gapFill"></div></div>
+          <div class="gdesc" id="gapDesc">—</div>
+        </div>
+
+        <div class="cm">
+          <div class="cm-head">
+            <div class="title">Confusion Matrix</div>
+            <div class="sub">Actual (rows) × Predicted (cols)</div>
+          </div>
+          <canvas class="cm-canvas" id="cmCanvas"></canvas>
+          <div class="cm-legend">
+            <div class="labels" id="cmLabels">Classes: 0 / 1 / 2</div>
+            <div class="tip" id="cmTip">Hover cells to inspect counts</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <h3>Leaderboard</h3>
+          <span class="badge">AUTO HIGHLIGHT</span>
+        </div>
+
+        <table class="mini-table" id="leaderTable">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>CV F1</th>
+              <th>Test F1</th>
+              <th>Gap</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <div class="list" id="quickNotes"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="tab-panel" id="tab-results">
+    <div class="grid">
+      <div class="panel">
+        <div class="panel-title">
+          <h3>Model Summary</h3>
+          <span class="badge" id="modelNameBadge">MODEL: —</span>
+        </div>
+
+        <div class="list" id="summaryList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <h3>Best Parameters</h3>
+          <span class="badge">TUNING OUTPUT</span>
+        </div>
+
+        <div class="list" id="paramsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ERROR ANALYSIS -->
+  <div class="tab-panel" id="tab-errors">
+    <div class="grid">
+      <div class="panel">
+        <div class="panel-title">
+          <h3>Class-wise Report</h3>
+          <span class="badge">PRECISION / RECALL / F1</span>
+        </div>
+
+        <div class="list" id="classReport"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <h3>Failure Notes</h3>
+          <span class="badge">WHY IT FAILED</span>
+        </div>
+
+        <div class="list" id="failureNotes"></div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<div class="footer">
+  <p class="footer-text">STRESSGUARD · MODELS MONITOR · WESAD · 2025</p>
+</div>
+
+<!-- Streamlit injects JSON string here -->
+<script>
+  const MODELS = JSON.parse(`{{MODELS_JSON}}`);
+</script>
+
+<script>
+  // TABS
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const tab = btn.dataset.tab;
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.getElementById(`tab-${tab}`).classList.add("active");
+    });
+  });
+
+  // helpers
+  const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
+  const fmt = (x)=> (x===null || x===undefined || Number.isNaN(x)) ? "—" : (typeof x==="number" ? x.toFixed(4) : String(x));
+  const fmt3 = (x)=> (x===null || x===undefined || Number.isNaN(x)) ? "—" : (typeof x==="number" ? x.toFixed(3) : String(x));
+
+  // pick best by Test Macro-F1
+  const keys = Object.keys(MODELS);
+  const bestKey = keys
+    .map(k => ({k, v: MODELS[k].test_macro_f1 ?? -1}))
+    .sort((a,b)=> b.v - a.v)[0]?.k ?? keys[0];
+
+  let activeKey = bestKey;
+
+  // selector
+  const selector = document.getElementById("modelSelector");
+  keys.forEach(k => {
+    const el = document.createElement("div");
+    el.className = "chip";
+    el.textContent = MODELS[k].display_name.toUpperCase();
+    el.dataset.key = k;
+    el.onclick = () => { activeKey = k; refresh(); highlight(); };
+    selector.appendChild(el);
+  });
+
+  function highlight(){
+    document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.key===activeKey));
+  }
+
+  // leaderboard
+  function buildLeaderboard(){
+    const tbody = document.querySelector("#leaderTable tbody");
+    tbody.innerHTML = "";
+
+    const rows = keys.map(k => {
+      const m = MODELS[k];
+      const gap = (m.cv_macro_f1 ?? 0) - (m.test_macro_f1 ?? 0);
+      return {k, name:m.display_name, cv:m.cv_macro_f1, test:m.test_macro_f1, gap};
+    }).sort((a,b)=> (b.test ?? 0) - (a.test ?? 0));
+
+    rows.forEach((r, idx) => {
+      const tr = document.createElement("tr");
+      tr.style.cursor = "pointer";
+      tr.className = idx===0 ? "rowBest" : "";
+      tr.innerHTML = `
+        <td class="modelname">${idx===0 ? "⭐ " : ""}${r.name}</td>
+        <td>${fmt(r.cv)}</td>
+        <td>${fmt(r.test)}</td>
+        <td>${fmt(r.gap)}</td>
+      `;
+      tr.onclick = () => { activeKey = r.k; refresh(); highlight(); };
+      tbody.appendChild(tr);
+    });
+
+    // quick notes in right panel
+    const bestName = MODELS[rows[0].k].display_name;
+    const q = document.getElementById("quickNotes");
+    q.innerHTML = "";
+    q.appendChild(li(`<b>Auto-highlight:</b> Best Test Macro-F1 is <b style="color:var(--cyan)">${bestName}</b>.`));
+    q.appendChild(li(`<b>Interpretation:</b> If <b style="color:var(--amber)">Gap</b> is large, the model likely overfits to subject-specific patterns.`));
+    q.appendChild(li(`<b>Tip:</b> Macro-F1 is the main score here because the dataset is imbalanced.`));
+  }
+
+  function li(html){
+    const d = document.createElement("div");
+    d.className="listitem";
+    d.innerHTML = html;
+    return d;
+  }
+
+  // gap status
+  function gapStatusText(g){
+    if (g <= 0.08) return { t:"STABLE", c:"var(--green)", d:"Small gap — generalization is more stable." };
+    if (g <= 0.18) return { t:"WARNING", c:"var(--amber)", d:"Medium gap — potential overfitting / subject drift." };
+    return { t:"ALERT", c:"var(--red)", d:"Large gap — strong overfitting or subject-specific patterns." };
+  }
+
+  // Canvas CM
+  const canvas = document.getElementById("cmCanvas");
+  const tip = document.getElementById("cmTip");
+  const lbl = document.getElementById("cmLabels");
+  const ctx = canvas.getContext("2d");
+
+  function resizeCanvas(){
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.floor(rect.width * devicePixelRatio);
+    canvas.height = Math.floor(rect.height * devicePixelRatio);
+    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  }
+
+  const lerp = (a,b,t)=>a+(b-a)*t;
+
+  function colorFor(t){
+    t = clamp(t,0,1);
+    const c1={r:7,g:15,b:30};
+    const c2={r:0,g:229,b:255};
+    const c3={r:191,g:128,b:255};
+    let r,g,b;
+    if (t < 0.6){
+      const u=t/0.6;
+      r=lerp(c1.r,c2.r,u); g=lerp(c1.g,c2.g,u); b=lerp(c1.b,c2.b,u);
+    } else {
+      const u=(t-0.6)/0.4;
+      r=lerp(c2.r,c3.r,u); g=lerp(c2.g,c3.g,u); b=lerp(c2.b,c3.b,u);
+    }
+    return `rgb(${r|0},${g|0},${b|0})`;
+  }
+
+  function drawCM(cm, labels){
+    resizeCanvas();
+    const w = canvas.getBoundingClientRect().width;
+    const h = canvas.getBoundingClientRect().height;
+
+    const pad = 16;
+    const gridSize = Math.min(w, h) - pad*2 - 40;
+    const x0 = pad + 40;
+    const y0 = pad + 10;
+    const cell = gridSize / 3;
+
+    ctx.clearRect(0,0,w,h);
+
+    // max
+    let mx=0;
+    for (let i=0;i<3;i++) for (let j=0;j<3;j++) mx=Math.max(mx, cm[i][j]);
+
+    // axis labels
+    ctx.save();
+    ctx.font="12px 'Share Tech Mono'";
+    ctx.fillStyle="rgba(200,216,232,0.75)";
+    ctx.textAlign="right";
+    for (let i=0;i<3;i++){
+      const yy=y0+i*cell+cell/2+5;
+      ctx.fillText(labels[i], x0-10, yy);
+    }
+    ctx.textAlign="center";
+    for (let j=0;j<3;j++){
+      const xx=x0+j*cell+cell/2;
+      ctx.fillText(labels[j], xx, y0+gridSize+28);
+    }
+    ctx.restore();
+
+    // cells
+    for (let i=0;i<3;i++){
+      for (let j=0;j<3;j++){
+        const v=cm[i][j];
+        const t=mx ? (v/mx) : 0;
+        const x=x0+j*cell;
+        const y=y0+i*cell;
+
+        ctx.save();
+        ctx.globalAlpha=0.88;
+        ctx.fillStyle=colorFor(t);
+        ctx.fillRect(x,y,cell,cell);
+
+        ctx.globalAlpha=1;
+        ctx.strokeStyle="rgba(0,229,255,0.18)";
+        ctx.lineWidth=1;
+        ctx.strokeRect(x,y,cell,cell);
+
+        ctx.fillStyle="rgba(255,255,255,0.92)";
+        ctx.font="16px 'Orbitron'";
+        ctx.textAlign="center";
+        ctx.textBaseline="middle";
+        ctx.shadowColor="rgba(0,229,255,0.25)";
+        ctx.shadowBlur=10;
+        ctx.fillText(String(v), x+cell/2, y+cell/2);
+        ctx.restore();
+      }
+    }
+
+    // hover
+    canvas.onmousemove = (ev)=>{
+      const r=canvas.getBoundingClientRect();
+      const mxp=ev.clientX-r.left;
+      const myp=ev.clientY-r.top;
+      const gx=mxp-x0;
+      const gy=myp-y0;
+      const j=Math.floor(gx/cell);
+      const i=Math.floor(gy/cell);
+      if (i>=0 && i<3 && j>=0 && j<3){
+        tip.textContent = `Actual ${labels[i]} → Pred ${labels[j]} : ${cm[i][j]}`;
+      } else tip.textContent="Hover cells to inspect counts";
+    };
+  }
+
+  // render lists
+  function renderSummary(m){
+    const s=document.getElementById("summaryList");
+    s.innerHTML="";
+    s.appendChild(li(`<b>Model:</b> ${m.display_name}`));
+    s.appendChild(li(`<b>Tuning:</b> ${m.tuning_method ?? "—"}`));
+    s.appendChild(li(`<b>CV Macro-F1:</b> ${fmt(m.cv_macro_f1)}  |  <b>Test Macro-F1:</b> ${fmt(m.test_macro_f1)}`));
+    s.appendChild(li(`<b>Test Accuracy:</b> ${fmt(m.test_accuracy)}  |  <b>Test Weighted-F1:</b> ${fmt(m.test_weighted_f1)}`));
+  }
+
+  function renderParams(m){
+    const p=document.getElementById("paramsList");
+    p.innerHTML="";
+    const params=m.best_params ?? {};
+    const entries=Object.entries(params);
+    if (!entries.length){
+      p.appendChild(li(`<b>Best Params:</b> — (placeholder)`));
+      return;
+    }
+    entries.forEach(([k,v])=>{
+      p.appendChild(li(`<b>${k}</b>: ${String(v)}`));
+    });
+  }
+
+  function renderClassReport(m){
+    const cr=document.getElementById("classReport");
+    cr.innerHTML="";
+    const rep=m.class_report ?? {};
+    const keys = Object.keys(rep);
+    if (!keys.length){
+      cr.appendChild(li(`<b>Class report:</b> not provided (placeholder).`));
+      return;
+    }
+    keys.forEach(k=>{
+      const r=rep[k];
+      cr.appendChild(li(
+        `<b>Class ${k}</b> — P:${fmt3(r.precision)} | R:${fmt3(r.recall)} | F1:${fmt3(r.f1)} | n:${r.support}`
+      ));
+    });
+  }
+
+  function renderNotes(m){
+    const fn=document.getElementById("failureNotes");
+    fn.innerHTML="";
+    const notes=m.notes ?? [];
+    if (!notes.length){
+      fn.appendChild(li(`<b>Notes:</b> placeholder — will be updated by team.`));
+      return;
+    }
+    notes.forEach(t=> fn.appendChild(li(t)));
+  }
+
+  // main refresh
+  function refresh(){
+    const m = MODELS[activeKey];
+    document.getElementById("tuningBadge").textContent = `TUNING: ${m.tuning_method ?? "—"}`;
+    document.getElementById("modelNameBadge").textContent = `MODEL: ${m.display_name ?? "—"}`;
+
+    document.getElementById("cvF1").textContent = fmt(m.cv_macro_f1);
+    document.getElementById("testF1").textContent = fmt(m.test_macro_f1);
+    document.getElementById("testAcc").textContent = fmt(m.test_accuracy);
+
+    const g = (m.cv_macro_f1 ?? 0) - (m.test_macro_f1 ?? 0);
+    document.getElementById("gapVal").textContent = fmt(g);
+
+    // bars = test only
+    const f1 = m.test_macro_f1 ?? 0;
+    const acc = m.test_accuracy ?? 0;
+    const wf1 = m.test_weighted_f1 ?? 0;
+
+    const setBar=(id,v)=> document.getElementById(id).style.width = `${clamp(v,0,1)*100}%`;
+    setBar("barF1", f1);
+    setBar("barAcc", acc);
+    setBar("barWF1", wf1);
+
+    document.getElementById("barF1Val").textContent = fmt3(f1);
+    document.getElementById("barAccVal").textContent = fmt3(acc);
+    document.getElementById("barWF1Val").textContent = fmt3(wf1);
+
+    // gap gauge
+    const status=gapStatusText(g);
+    document.getElementById("gapStatus").textContent = status.t;
+    document.getElementById("gapStatus").style.color = status.c;
+    const gpct = clamp(g/0.35,0,1)*100;
+    document.getElementById("gapFill").style.width = `${gpct}%`;
+    document.getElementById("gapDesc").textContent = `${status.d} (Gap = ${fmt(g)})`;
+
+    // CM
+    const labels = m.class_labels ?? ["0","1","2"];
+    lbl.textContent = `Classes: ${labels.join(" / ")}`;
+    drawCM(m.confusion_matrix ?? [[0,0,0],[0,0,0],[0,0,0]], labels);
+
+    // Tab content
+    renderSummary(m);
+    renderParams(m);
+    renderClassReport(m);
+    renderNotes(m);
+  }
+
+  // init
+  buildLeaderboard();
+  highlight();
+  refresh();
+
+  window.addEventListener("resize", ()=> refresh());
+</script>
+</body>
+</html>

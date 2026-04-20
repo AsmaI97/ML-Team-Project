@@ -1,0 +1,55 @@
+{
+    "label_mapping": {
+        "0": "Baseline",
+        "1": "Stress",
+        "2": "Amusement"
+    },
+    "dropped_correlated_features": [
+        "EDA_max",
+        "EDA_mean",
+        "EDA_phasic_max",
+        "EDA_phasic_std",
+        "EDA_smna_mean",
+        "EDA_smna_std",
+        "TEMP_max",
+        "TEMP_mean",
+        "net_acc_std"
+    ],
+    "log_transformed_features": [
+        "EDA_phasic_min",
+        "EDA_phasic_mean",
+        "EDA_smna_max",
+        "EDA_tonic_std",
+        "TEMP_std",
+        "EDA_std",
+        "net_acc_max",
+        "EDA_min"
+    ],
+    "final_feature_columns": [
+        "EDA_std",
+        "EDA_min",
+        "EDA_phasic_mean",
+        "EDA_phasic_min",
+        "EDA_smna_min",
+        "EDA_smna_max",
+        "EDA_tonic_mean",
+        "EDA_tonic_std",
+        "EDA_tonic_min",
+        "EDA_tonic_max",
+        "BVP_mean",
+        "BVP_std",
+        "BVP_min",
+        "BVP_max",
+        "BVP_peak_freq",
+        "TEMP_std",
+        "TEMP_min",
+        "TEMP_slope",
+        "net_acc_mean",
+        "net_acc_min",
+        "net_acc_max",
+        "Resp_mean",
+        "Resp_std",
+        "Resp_min",
+        "Resp_max"
+    ]
+}
